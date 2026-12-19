@@ -5,7 +5,7 @@ globalThis.ROUTINE = (() => {
   const MODE = 'bangalore';
 
   const WD = 'MO,TU,WE,TH,FR', ALL = 'SU,MO,TU,WE,TH,FR,SA';
-  // [who, days, start, end, title, remind-minutes-before]   who: B = both, A = Abhiram, S = Shama
+  // [who, days, start, end, title, remind-minutes-before]   who: B = both, A = Abhiram, S = Syama
   const row = ([who, days, start, end, title, remind = 5]) => ({ who, days, start, end, title, remind });
 
   const bangalore = [
@@ -71,7 +71,7 @@ globalThis.ROUTINE = (() => {
 
   // iCalendar feed for one person. Stable UIDs, so subscribed calendars update in place.
   function ics(mode, person, from = new Date()) {
-    const name = { A: 'Abhiram', S: 'Shama' }[person] + ' routine';
+    const name = { A: 'Abhiram', S: 'Syama' }[person] + ' routine';
     const now = new Date(), stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
     const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//routine//EN', 'CALSCALE:GREGORIAN',
       `X-WR-CALNAME:${name}`, 'X-WR-TIMEZONE:Asia/Kolkata', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
