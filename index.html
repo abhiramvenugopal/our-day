@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our day</title>
+<meta name="claude:search" content="A daily routine app for two people. Each person unlocks it once with their own code and sees only their own tasks, drawn as a metro line where each task is a station and you are always here. Tabs for today, the week, progress and settings; the plan switches between home and travel routines by location or by hand.">
+<meta name="theme-color" content="#6b2fa0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Our day">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#15101c);
+  --panel:light-dark(#f5f2f8,#211a2b);
+  --ink:light-dark(#1c1424,#f1ecf6);
+  --soft:light-dark(#6c6278,#a99fb6);
+  --faint:light-dark(#d9d3e0,#3b3248);
+  --line:light-dark(#6b2fa0,#b88be0);
+  --on-line:light-dark(#ffffff,#15101c);
+  --here:#f4c300;
+  --here-ink:#2a2100;
+  --miss:light-dark(#b3261e,#ff8a80);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;overflow-x:clip}
+::selection{background:var(--here);color:var(--here-ink)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--here);outline-offset:2px;border-radius:8px}
+time,.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+/* shell */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(var(--safe-t) + 14px) 20px 10px;display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+.top h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0;flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--panel);font-weight:600;font-size:14px;cursor:pointer}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+main{padding:0 20px calc(96px + var(--safe-b));max-width:560px;margin:0 auto}
+.fresh{animation:in .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--faint);padding-bottom:var(--safe-b)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;min-height:56px;color:var(--soft);text-decoration:none;font-size:12px;font-weight:600}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:var(--line)}
+.tabs a[aria-current=page] svg{stroke-width:2.4}
+h2{font-size:20px;letter-spacing:-.01em;margin:28px 0 10px}
+.sub{color:var(--soft);font-size:14px;margin:0}
+
+/* today: the line */
+.guide{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0 14px;border-bottom:1px solid var(--faint)}
+.guide b{font-size:15px}
+.guide span{color:var(--soft);font-size:14px}
+.score{display:flex;align-items:center;gap:12px;margin:16px 0 6px}
+.score strong{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.score span{color:var(--soft);font-weight:500}
+.track{height:6px;border-radius:3px;background:var(--faint);overflow:hidden;margin-bottom:18px}
+.track i{display:block;height:100%;background:var(--line);border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+ol.line{list-style:none;margin:0;padding:0}
+.st{display:grid;grid-template-columns:48px 28px minmax(0,1fr) 44px;align-items:start;column-gap:8px;position:relative}
+.st time{font-size:14px;font-weight:600;color:var(--soft);padding-top:12px;text-align:right}
+.rail{position:relative;align-self:stretch;display:flex;justify-content:center}
+.rail::before{content:"";position:absolute;top:0;bottom:0;width:4px;background:var(--faint);border-radius:2px}
+.st:first-child .rail::before{top:18px}.st:last-child .rail::before{bottom:calc(100% - 18px)}
+.st.passed .rail::before{background:var(--line)}
+.st.now .rail::before{background:linear-gradient(var(--line) 20px,var(--faint) 20px)}
+.dot{position:relative;margin-top:11px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--faint);transition:background .3s,border-color .3s}
+.st.passed .dot{border-color:var(--line)}
+.st.done .dot{background:var(--line);border-color:var(--line)}
+.st.passed:not(.done) .dot{border-color:var(--miss)}
+.st.now .dot{width:22px;height:22px;margin-top:8px;background:var(--here);border:4px solid var(--line);box-shadow:0 0 0 6px color-mix(in srgb,var(--here) 30%,transparent)}
+.name{padding:10px 0 12px;font-weight:600}
+.name small{display:block;color:var(--soft);font-weight:500;font-size:13px;margin-top:1px}
+.st.passed:not(.done) .name{color:var(--soft)}
+.st.passed:not(.done) .name small{color:var(--miss)}
+.st.done .name{color:var(--soft)}
+.st.later{opacity:.72}
+.st.here .rail::before{background:linear-gradient(var(--line) 18px,var(--faint) 18px)}
+.st.here .dot{width:14px;height:14px;margin-top:12px;background:var(--here);border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--here) 30%,transparent)}
+.st.here time{color:var(--ink)}
+.st.here .name{color:var(--ink)}
+.tick{appearance:none;-webkit-appearance:none;margin:6px 0 0;width:44px;height:44px;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:none;border:0}
+.tick::after{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--faint);box-sizing:border-box;transition:all .2s}
+.tick:checked::after{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--line)}
+.card{grid-column:3/5;margin:2px 0 16px;padding:16px;border-radius:18px;background:var(--line);color:var(--on-line);box-shadow:0 10px 24px -12px color-mix(in srgb,var(--line) 70%,transparent)}
+.card .t{font-size:13px;font-weight:600;opacity:.85}
+.card h3{font-size:22px;line-height:1.2;margin:4px 0 2px;letter-spacing:-.01em}
+.card p{margin:0;font-weight:500;opacity:.9}
+.card button{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--here);color:var(--here-ink);font-weight:800;font-size:17px;cursor:pointer}
+.card button.undo{background:color-mix(in srgb,var(--on-line) 18%,transparent);color:var(--on-line)}
+.empty{padding:40px 0;text-align:center;color:var(--soft)}
+
+/* week */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 18px}
+.days button{min-height:56px;border:0;border-radius:14px;background:var(--panel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--soft)}
+.days button b{font-size:17px;color:var(--ink)}
+.days button[aria-pressed=true]{background:var(--line);color:var(--on-line)}
+.days button[aria-pressed=true] b{color:var(--on-line)}
+.blk{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;margin-bottom:6px}
+.blk time{font-size:14px;font-weight:600;color:var(--soft);padding-top:8px;text-align:right}
+.blk div{border-radius:12px;background:var(--panel);padding:8px 12px 8px 32px;display:flex;flex-direction:column;justify-content:center;position:relative}
+.blk div::before{content:"";position:absolute;left:12px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.blk.solo div::before{background:none;box-shadow:inset 0 0 0 2.5px var(--line)}
+.blk div b{font-weight:600}
+.blk div span{font-size:13px;color:var(--soft)}
+
+/* progress */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 6px}
+.stats div{background:var(--panel);border-radius:16px;padding:14px 12px}
+.stats strong{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stats span{font-size:13px;color:var(--soft)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:160px;align-items:end;margin-top:8px}
+.bars div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:12px;color:var(--soft);font-weight:600}
+.bars i{width:100%;max-width:36px;border-radius:8px 8px 3px 3px;background:var(--line);min-height:4px;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.bars .today i{background:var(--here)}
+.bars .none i{background:var(--faint)}
+.grid30{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.grid30 i{aspect-ratio:1;border-radius:5px;background:var(--faint)}
+.missed{list-style:none;padding:0;margin:0}
+.missed li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--faint)}
+.missed li span{color:var(--miss);font-weight:600;white-space:nowrap}
+
+/* settings */
+.group{background:var(--panel);border-radius:18px;padding:6px 16px;margin-bottom:8px}
+.row{padding:12px 0;border-bottom:1px solid var(--faint)}
+.row:last-child{border-bottom:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:3px;margin-top:8px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--on-line)}
+.feed{display:flex;gap:8px;align-items:center;margin-top:8px}
+.feed code{flex:1;font-size:12px;background:var(--bg);padding:10px;border-radius:10px;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--line);color:var(--on-line);font-weight:700;cursor:pointer}
+.btn.ghost{background:none;color:var(--miss);padding:0}
+.warn{background:color-mix(in srgb,var(--here) 22%,var(--bg));border-radius:14px;padding:12px 14px;font-size:14px;margin:8px 0}
+ol.steps{margin:10px 0 0;padding-left:20px;color:var(--soft);font-size:14px}
+
+/* lock */
+.lock{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--safe-t) + 24px) 28px 40px;background:#6b2fa0;color:#fff;--on-line:#fff}
+.lock > *{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+.lock svg{width:64px;height:64px;margin-bottom:22px}
+.lock h1{font-size:34px;letter-spacing:-.02em;margin:0 0 6px}
+.lock p{margin:0 0 24px;opacity:.85}
+.lock input{font:800 30px "Hanken Grotesk",sans-serif;letter-spacing:.35em;text-align:center;padding:14px;border-radius:16px;border:0;background:color-mix(in srgb,var(--on-line) 14%,transparent);color:var(--on-line);caret-color:var(--here)}
+.lock input::placeholder{color:color-mix(in srgb,var(--on-line) 45%,transparent)}
+.lock button{margin-top:12px;min-height:52px;border:0;border-radius:16px;background:var(--here);color:var(--here-ink);font-weight:800;font-size:17px;cursor:pointer}
+.lock .bad{min-height:1.6em;margin:12px auto 0;color:var(--here);font-weight:600;opacity:1}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<form class="lock" id="lock" hidden>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 52V12M8 32h48" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="8" cy="12" r="6" fill="currentColor"/><circle cx="32" cy="32" r="8" fill="#f4c300" stroke="currentColor" stroke-width="4"/><circle cx="56" cy="32" r="6" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+  <h1>Our day</h1>
+  <p>Enter your code. This phone remembers it.</p>
+  <input id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="Your 6-digit code">
+  <button>Open my day</button>
+  <p class="bad" id="bad" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header class="top">
+    <h1 id="title">Today</h1>
+    <button class="chip" id="planChip" type="button"><i></i><span id="planName">Bangalore</span></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Today</a>
+    <a href="#week"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</a>
+    <a href="#progress"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20v-9"/></svg>Progress</a>
+    <a href="#settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>Settings</a>
+  </nav>
+</div>
+
+<script src="plan.js"></script>
+<script>
+{
+  const R = globalThis.ROUTINE, $ = id => document.getElementById(id);
+  const NAMES = { A: 'Abhiram', S: 'Shama' };
+  const G = 'https://gist.githubusercontent.com/abhiramvenugopal/073cc418c95c23078a1f5ed9386f9aff/raw/';
+  const FEEDS = { A: G + 'abhiram.ics', S: G + 'shama.ics' };
+  // SHA-256 of each person's 6-digit code. ponytail: a privacy curtain, not security; anyone can read plan.js. Needs a server to be real.
+  const CODES = {
+    ccb7a36c2c6e68a9b831ef87de325697b8eb7373d178e3ad26e251239cb64027: 'A',
+    a5999e9f47e5fdd53ed65d39bb596e9656a9a550bb82051d9021588edb3e0fb9: 'S',
+  };
+  const PLAN = { bangalore: 'Bangalore', native: 'Native' };
+  const pad = n => String(n).padStart(2, '0');
+  const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const mins = s => +s.slice(0, 2) * 60 + +s.slice(3);
+  const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+  const day = (d, o) => d.toLocaleDateString(undefined, o);
+
+  // ponytail: ticks live in this phone's browser only; move to a shared db if both need to see each other's
+  let S = { me: null, mode: R.MODE, loc: 'auto', where: '', done: {} };
+  try { S = { ...S, ...JSON.parse(localStorage.getItem('routine:v1') || '{}') }; } catch {}
+  const save = () => { try { localStorage.setItem('routine:v1', JSON.stringify(S)); } catch {} };
+  const doneOn = d => S.done[`${key(d)}|${S.me}|${S.mode}`] || [];
+  const ticks = d => S.done[`${key(d)}|${S.me}|${S.mode}`] ||= [];
+  const toggle = id => { const t = ticks(new Date()), i = t.indexOf(id); i < 0 ? t.push(id) : t.splice(i, 1); save(); render(); };
+
+  /* ---------- views ---------- */
+  function today() {
+    const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+    const items = R.forDay(S.mode, S.me, now), t = doneOn(now);
+    if (!items.length) return `<p class="empty">Nothing planned today.</p>`;
+    const curI = items.findIndex(e => m >= mins(e.start) && m < mins(e.end));
+    const nextI = items.findIndex(e => mins(e.start) > m);
+    const n = items.filter(e => t.includes(e.id)).length;
+    const guide = curI >= 0 ? [`Now: ${curI + 1} of ${items.length}`, `${items[curI].start}–${items[curI].end}`]
+      : nextI >= 0 ? [nextI ? 'Between tasks' : 'Day starts soon', `Next at ${items[nextI].start}`]
+      : ['Day finished', `${items.length - n} left unticked`];
+    const row = (e, i) => {
+      const on = t.includes(e.id), s = mins(e.start), en = mins(e.end);
+      const cls = [on && 'done', en <= m && 'passed', i === curI && 'now', s > m && i !== nextI && 'later'].filter(Boolean).join(' ');
+      const note = en <= m ? (on ? 'Done' : 'Not ticked') : i === nextI ? `In ${dur(s - m)}` : dur(en - s);
+      const body = i === curI
+        ? `<div class="card"><div class="t">Now · until ${e.end}</div><h3>${e.title}</h3><p>${dur(en - m)} left</p>
+            <button type="button" class="${on ? 'undo' : ''}" data-id="${e.id}">${on ? 'Done · tap to undo' : 'Mark done'}</button></div>`
+        : `<div class="name">${e.title}<small>${note}</small></div>
+           <input class="tick" type="checkbox" data-id="${e.id}" ${on ? 'checked' : ''} aria-label="${e.title} done">`;
+      const here = i === nextI && curI < 0 && nextI > 0
+        ? `<li class="st here"><time>${pad(now.getHours())}:${pad(now.getMinutes())}</time><span class="rail"><span class="dot"></span></span><div class="name">You are here<small>Free until ${e.start}</small></div></li>` : '';
+      return `${here}<li class="st ${cls}"><time>${e.start}</time><span class="rail"><span class="dot"></span></span>${body}</li>`;
+    };
+    return `<div class="guide"><b>${guide[0]}</b><span>${guide[1]}</span></div>
+      <div class="score"><strong class="num">${n}</strong><span>of ${items.length} done today</span></div>
+      <div class="track"><i style="width:${n / items.length * 100}%"></i></div>
+      <ol class="line">${items.map(row).join('')}</ol>`;
+  }
+
+  let weekDay = new Date().getDay();
+  function week() {
+    const b = new Date(), mon = new Date(b.getFullYear(), b.getMonth(), b.getDate() - ((b.getDay() + 6) % 7));
+    const dates = [...Array(7)].map((_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+    const sel = dates.find(d => d.getDay() === weekDay), items = R.forDay(S.mode, S.me, sel);
+    return `<p class="sub">${PLAN[S.mode]} routine · ${day(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <div class="days">${dates.map(d => `<button type="button" data-day="${d.getDay()}" aria-pressed="${d.getDay() === weekDay}">
+        ${day(d, { weekday: 'narrow' })}<b class="num">${d.getDate()}</b></button>`).join('')}</div>
+      ${items.map(e => { const m = mins(e.end) - mins(e.start);
+        return `<div class="blk ${e.who === 'B' ? '' : 'solo'}"><time>${e.start}</time>
+          <div style="min-height:${Math.round(Math.max(48, Math.min(160, m * .9)))}px"><b>${e.title}</b><span>${dur(m)}${e.who === 'B' ? ' · together' : ''}</span></div></div>`; }).join('') || '<p class="empty">Nothing planned.</p>'}`;
+  }
+
+  function progress() {
+    const now = new Date(), since = S.since || key(now);
+    const back = i => new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const used = d => key(d) >= since;
+    const pct = d => { const all = R.forDay(S.mode, S.me, d); return all.length ? Math.round(doneOn(d).filter(id => all.some(e => e.id === id)).length / all.length * 100) : null; };
+    const last7 = [6, 5, 4, 3, 2, 1, 0].map(back), vals = last7.map(d => used(d) ? pct(d) : null);
+    const real = vals.filter(v => v != null), avg = real.length ? Math.round(real.reduce((a, b) => a + b, 0) / real.length) : 0;
+    let streak = (pct(now) ?? 0) >= 80 ? 1 : 0;
+    for (let i = 1; i < 400 && used(back(i)) && (pct(back(i)) ?? 0) >= 80; i++) streak++;
+    const miss = {};
+    for (let i = 1; i <= 14 && used(back(i)); i++)
+      for (const e of R.forDay(S.mode, S.me, back(i))) if (!doneOn(back(i)).includes(e.id)) miss[e.title] = (miss[e.title] || 0) + 1;
+    const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return `<div class="stats">
+        <div><strong class="num">${pct(now) ?? 0}%</strong><span>Today</span></div>
+        <div><strong class="num">${avg}%</strong><span>7-day average</span></div>
+        <div><strong class="num">${streak}</strong><span>Days in a row at 80%+</span></div></div>
+      <h2>Last 7 days</h2>
+      <div class="bars">${last7.map((d, i) => `<div class="${i === 6 ? 'today' : ''} ${vals[i] == null ? 'none' : ''}">
+        <span class="num">${vals[i] == null ? '–' : vals[i] + '%'}</span><i style="height:${vals[i] ?? 0}%"></i>${day(d, { weekday: 'short' })}</div>`).join('')}</div>
+      <h2>Last 30 days</h2>
+      <div class="grid30">${[...Array(30)].map((_, i) => { const d = back(29 - i), v = used(d) ? pct(d) : null;
+        return `<i title="${day(d, { day: 'numeric', month: 'short' })}: ${v == null ? 'no data' : v + '%'}"${v == null ? '' : ` style="background:color-mix(in srgb,var(--line) ${Math.round(15 + v * .85)}%,var(--faint))"`}></i>`; }).join('')}</div>
+      <p class="sub" style="margin-top:8px">Darker means more done. Grey days are before you started.</p>
+      <h2>Most often missed</h2>
+      ${top.length ? `<ul class="missed">${top.map(([k, v]) => `<li>${k}<span>${v}× in 2 weeks</span></li>`).join('')}</ul>`
+        : `<p class="sub">Nothing missed yet. Tasks you skip show up here for the Sunday review.</p>`}`;
+  }
+
+  function settings() {
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+    const steps = ios
+      ? ['Copy the link above.', 'Open Settings → Calendar → Accounts → Add Account → Other.', 'Tap Add Subscribed Calendar and paste the link.', 'Switch off Remove Alerts, then Save.', 'In Settings → Calendar → Accounts → Fetch, choose Hourly.']
+      : ['Copy the link above.', 'On a computer, open calendar.google.com.', 'Next to Other calendars, choose + then From URL.', 'Paste the link and add the calendar.', 'In the Google Calendar app settings, turn on notifications for it.'];
+    return `<h2>Location</h2>
+      <div class="group"><div class="row">Which routine to follow
+        <div class="seg" id="loc">${[['auto', 'Automatic'], ['bangalore', 'Bangalore'], ['native', 'Native']].map(([v, l]) =>
+          `<button type="button" data-v="${v}" aria-pressed="${S.loc === v}">${l}</button>`).join('')}</div>
+        <p class="sub" style="margin-top:8px">${S.loc === 'auto' ? `Following ${PLAN[S.mode]}${S.where ? `: ${S.where}` : ''}.` : `Set by hand to ${PLAN[S.mode]}. Choose Automatic to use the phone's location.`}</p></div></div>
+      ${S.mode !== R.MODE ? `<p class="warn">Your phone calendar is still on the ${PLAN[R.MODE]} routine. Ask Claude to switch the calendar to ${PLAN[S.mode]}.</p>` : ''}
+      <h2>Phone reminders</h2>
+      <div class="group"><div class="row">Subscribe once; the calendar updates itself when the routine changes.
+        <div class="feed"><code>${FEEDS[S.me]}</code><button class="btn" type="button" id="copy">Copy</button></div>
+        <ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol></div></div>
+      <h2>This phone</h2>
+      <div class="group"><div class="row">Showing ${NAMES[S.me]}'s routine.<br>
+        <button class="btn ghost" type="button" id="lockBtn">Lock and enter a different code</button></div></div>`;
+  }
+
+  const VIEWS = { today: ['Today', today], week: ['Week', week], progress: ['Progress', progress], settings: ['Settings', settings] };
+  const tab = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
+  let last = '';
+  function render() {
+    const name = tab(), [label, fn] = VIEWS[name];
+    $('title').textContent = name === 'today' ? `${NAMES[S.me]}'s day` : label;
+    $('planName').textContent = PLAN[S.mode];
+    for (const a of document.querySelectorAll('.tabs a'))
+      a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    $('view').innerHTML = `<section class="${name === last ? '' : 'fresh'}">${fn()}</section>`;
+    if (name !== last) scrollTo(0, 0);
+    last = name;
+  }
+
+  /* ---------- location ---------- */
+  function locate() {
+    if (S.loc !== 'auto') { S.mode = S.loc; S.where = ''; save(); return render(); }
+    if (!navigator.geolocation) { S.where = 'location not available, using the last routine'; return render(); }
+    navigator.geolocation.getCurrentPosition(p => {
+      const { km, mode } = R.place(p.coords.latitude, p.coords.longitude);
+      S.mode = mode; S.where = mode === 'bangalore' ? 'you are in Bangalore' : `you are ${km} km from Bangalore`;
+      save(); render();
+    }, () => { S.where = 'location is off, so the last routine is kept. Pick one by hand if it is wrong'; render(); },
+    { maximumAge: 3600000, timeout: 15000 });
+  }
+
+  /* ---------- events ---------- */
+  $('view').addEventListener('change', e => e.target.matches('.tick') && toggle(e.target.dataset.id));
+  $('view').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.id) toggle(b.dataset.id);
+    else if (b.dataset.day) { weekDay = +b.dataset.day; render(); }
+    else if (b.dataset.v) { S.loc = b.dataset.v; save(); locate(); }
+    else if (b.id === 'copy') { try { await navigator.clipboard.writeText(FEEDS[S.me]); b.textContent = 'Copied'; } catch { b.textContent = 'Hold the link'; } }
+    else if (b.id === 'lockBtn') { S.me = null; save(); history.replaceState(null, '', location.pathname); showLock(); }
+  });
+  $('planChip').addEventListener('click', () => location.hash = 'settings');
+  addEventListener('hashchange', () => NAMES[S.me] && render());
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && NAMES[S.me] && locate());
+
+  function showLock() { $('app').hidden = true; $('lock').hidden = false; $('code').value = ''; $('code').focus(); }
+  function start() {
+    S.since ||= key(new Date()); save();
+    $('lock').hidden = true; $('app').hidden = false;
+    render(); locate();
+    clearInterval(start.t); start.t = setInterval(() => tab() === 'today' && render(), 60000);
+  }
+  $('lock').addEventListener('submit', async e => {
+    e.preventDefault();
+    let who;
+    try {
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode($('code').value.trim()));
+      who = CODES[[...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('')];
+    } catch {}
+    if (!who) { $('bad').textContent = 'That code did not match. Try again.'; $('code').select(); return; }
+    $('bad').textContent = ''; S.me = who; save(); start();
+  });
+  NAMES[S.me] ? start() : showLock();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+*
+!.gitignore
+!index.html
+!plan.js
+!manifest.json
+!icon.svg
+!icon-*.png
